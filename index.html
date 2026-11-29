@@ -185,6 +185,49 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .exp-detail dd{font-weight:500}
 .exp-impact{font-size:11px;font-weight:700;color:var(--good);background:var(--good-bg);padding:3px 10px;border-radius:20px;white-space:nowrap}
 
+/* Check-ins */
+.flag-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px}
+.flag-chip.ok{background:#dbeafe;color:#1d4ed8}
+.flag-chip.scale{background:#d1fae5;color:#065f46}
+.flag-chip.kill{background:#fecaca;color:#991b1b}
+.flag-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.checkin-section{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+.checkin-history{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.checkin-row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);padding:6px 10px;background:var(--surface);border-radius:6px}
+.checkin-row .week{font-weight:700;color:var(--fg);min-width:70px}
+.checkin-row .val{font-weight:700;color:var(--accent)}
+.checkin-form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.checkin-form-row input{flex:1;min-width:90px}
+
+/* Activity feed */
+.activity-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--surface-2);font-size:12.5px}
+.activity-item:last-child{border:none}
+.activity-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:5px}
+.activity-dot.create{background:var(--good)}
+.activity-dot.delete{background:var(--bad)}
+.activity-dot.update{background:var(--warn)}
+.activity-text strong{color:var(--fg)}
+.activity-time{font-size:10.5px;color:var(--light);margin-top:2px}
+
+/* Growth alerts */
+.alert-banner{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--radius);margin-bottom:12px;border:1px solid}
+.alert-banner.kill{background:var(--bad-bg);border-color:#fca5a5}
+.alert-banner.scale{background:var(--good-bg);border-color:#86efac}
+.alert-icon{font-size:18px;line-height:1}
+.alert-text{font-size:12.5px}
+.alert-text strong{display:block;font-size:13px;margin-bottom:2px}
+
+/* Icon circles for KPI/section */
+.icon-circle{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--accent-bg);color:var(--accent);flex-shrink:0}
+.icon-circle svg{width:18px;height:18px}
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+
+/* Loading overlay */
+.load-overlay{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;z-index:2000;transition:opacity .3s}
+.load-overlay.hide{opacity:0;pointer-events:none}
+.spinner{width:36px;height:36px;border:3px solid var(--surface-2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 /* Toast */
 .toast{position:fixed;bottom:24px;right:24px;background:var(--fg);color:#fff;padding:12px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
 .toast.show{opacity:1;transform:translateY(0)}
@@ -212,6 +255,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 </style>
 </head>
 <body>
+
+<div class="load-overlay" id="loadOverlay"><div class="spinner"></div></div>
 
 <div class="header">
   <div class="header-inner">
@@ -252,34 +297,36 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
 <!-- ========== DASHBOARD ========== -->
 <section id="sec-dashboard" class="section active">
+  <div id="alertsContainer"></div>
+
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-label">Confirmed Registrants</div>
+      <div class="kpi-top"><div class="kpi-label">Confirmed Registrants</div><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div></div>
       <div class="kpi-value">2,540</div>
       <div class="kpi-sub">of 2,840 total registrations</div>
     </div>
     <div class="kpi-card accent">
-      <div class="kpi-label">Verified Attendees</div>
+      <div class="kpi-top"><div class="kpi-label">Verified Attendees</div><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div></div>
       <div class="kpi-value">2,070</div>
       <div class="kpi-sub">1,945 registered + 125 walk-ins</div>
     </div>
     <div class="kpi-card warn">
-      <div class="kpi-label">True Show-up Rate</div>
+      <div class="kpi-top"><div class="kpi-label">True Show-up Rate</div><div class="icon-circle" style="background:var(--warn-bg);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div></div>
       <div class="kpi-value">76.6%</div>
       <div class="kpi-sub">595 confirmed no-shows</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Blended CAC</div>
+      <div class="kpi-top"><div class="kpi-label">Blended CAC</div><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5c0-1.5-1.5-2.5-3-2.5s-3 1-3 2.5 1.5 2 3 2.5 3 1 3 2.5-1.5 2.5-3 2.5-3-1-3-2.5"/></svg></div></div>
       <div class="kpi-value">₹141</div>
       <div class="kpi-sub">₹274K spend / 1,945 attributed</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">2027 Base Case</div>
+      <div class="kpi-top"><div class="kpi-label">2027 Base Case</div><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.1-4-4L3 15.8"/></svg></div></div>
       <div class="kpi-value">~2,070</div>
       <div class="kpi-sub">Flat replay of 2025 actual</div>
     </div>
     <div class="kpi-card good">
-      <div class="kpi-label">2027 Stretch Target</div>
+      <div class="kpi-top"><div class="kpi-label">2027 Stretch Target</div><div class="icon-circle" style="background:var(--good-bg);color:var(--good)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 9l7 1-5 5 1.5 7-6.5-3.5L5 22l1.5-7-5-5 7-1z"/></svg></div></div>
       <div class="kpi-value">~4,500</div>
       <div class="kpi-sub">2.2x base, 5 bets</div>
     </div>
@@ -354,6 +401,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
         <tr class="bridge-total"><td>Ambitious stretch target</td><td></td><td class="num" style="color:var(--accent)">≈ 4,500</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Activity</div>
+      <div class="card-subtitle">Live audit trail from the shared database</div>
+    </div>
+    <div id="activityFeed"></div>
   </div>
 </section>
 
@@ -509,14 +564,18 @@ const BASELINE = {
 };
 
 /* ===== STATE (backed by Supabase) ===== */
-let state = { campaigns: [], tasks: [], experiments: [] };
+let state = { campaigns: [], tasks: [], experiments: [], checkins: [], activity: [] };
+let lastContext = { campaignId: null, experimentId: null };
 
 async function fetchAll(){
-  const [c, t, e] = await Promise.all([
+  const [c, t, e, ch, a] = await Promise.all([
     sb.from('campaigns').select('*').order('created_at', { ascending: true }),
     sb.from('tasks').select('*').order('created_at', { ascending: true }),
-    sb.from('experiments').select('*').order('bet_number', { ascending: true })
+    sb.from('experiments').select('*').order('bet_number', { ascending: true }),
+    sb.from('checkins').select('*').order('created_at', { ascending: false }),
+    sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(20)
   ]);
+  // Core tables (v1 schema) must exist — fail loudly if not.
   if (c.error || t.error || e.error) {
     console.error(c.error || t.error || e.error);
     throw (c.error || t.error || e.error);
@@ -524,12 +583,91 @@ async function fetchAll(){
   state.campaigns = c.data || [];
   state.tasks = t.data || [];
   state.experiments = e.data || [];
+  // v2 tables (checkins/activity_log) are optional until schema-v2.sql is run — degrade gracefully.
+  if (ch.error) { console.warn('checkins table not ready yet:', ch.error.message); state.checkins = []; }
+  else state.checkins = ch.data || [];
+  if (a.error) { console.warn('activity_log table not ready yet:', a.error.message); state.activity = []; }
+  else state.activity = a.data || [];
 }
 
 function renderAllState(){
   renderCampaigns();
   renderTasks();
   renderExperiments();
+  renderActivityFeed();
+  renderAlerts();
+}
+
+async function logActivity(entityType, entityName, action, detail){
+  const row = { entity_type: entityType, entity_name: entityName, action, detail };
+  state.activity.unshift({ ...row, id: 'temp'+Date.now(), created_at: new Date().toISOString() });
+  renderActivityFeed();
+  const { error } = await sb.from('activity_log').insert(row);
+  if (error) console.error('activity log failed', error);
+}
+
+function timeAgo(iso){
+  const diff = (Date.now() - new Date(iso).getTime())/1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff/60)+'m ago';
+  if (diff < 86400) return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+
+function renderActivityFeed(){
+  const el = document.getElementById('activityFeed');
+  if (!el) return;
+  if (!state.activity.length) { el.innerHTML = '<div class="empty">No activity yet — changes you make will show up here</div>'; return; }
+  el.innerHTML = state.activity.slice(0,12).map(a => `
+    <div class="activity-item">
+      <div class="activity-dot ${esc(a.action)}"></div>
+      <div class="activity-text">
+        <div><strong>${esc(a.entity_name||a.entity_type)}</strong> ${esc(a.detail||a.action)}</div>
+        <div class="activity-time">${timeAgo(a.created_at)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== EXPERIMENT THRESHOLD EVALUATION ===== */
+function computeFlag(exp, value){
+  if (value == null || isNaN(value)) return 'ok';
+  const dir = exp.threshold_direction || 'above_is_bad';
+  if (dir === 'below_is_bad') {
+    // lower value is better (e.g. cost/reg): scale if <= scale_value, kill if >= kill_value
+    if (exp.kill_value != null && value >= Number(exp.kill_value)) return 'kill';
+    if (exp.scale_value != null && value <= Number(exp.scale_value)) return 'scale';
+    return 'ok';
+  } else {
+    // higher value is better (e.g. show-up%, commitments): scale if >= scale_value, kill if <= kill_value
+    if (exp.kill_value != null && value <= Number(exp.kill_value)) return 'kill';
+    if (exp.scale_value != null && value >= Number(exp.scale_value)) return 'scale';
+    return 'ok';
+  }
+}
+
+function latestCheckin(expId){
+  return state.checkins.find(c => c.experiment_id === expId) || null;
+}
+
+function renderAlerts(){
+  const el = document.getElementById('alertsContainer');
+  if (!el) return;
+  const flagged = state.experiments
+    .map(e => ({ exp: e, ci: latestCheckin(e.id) }))
+    .filter(x => x.ci && (x.ci.flag === 'kill' || x.ci.flag === 'scale'));
+  if (!flagged.length) { el.innerHTML = ''; return; }
+  el.innerHTML = flagged.map(({exp, ci}) => {
+    const isKill = ci.flag === 'kill';
+    return `<div class="alert-banner ${ci.flag}">
+      <div class="alert-icon">${isKill ? '⚠️' : '🚀'}</div>
+      <div class="alert-text">
+        <strong>Bet #${exp.bet_number}: ${esc(exp.name)} — ${isKill ? 'KILL threshold crossed' : 'SCALE threshold crossed'}</strong>
+        Latest check-in (${esc(ci.week_label)}): <strong>${ci.metric_value}${esc(exp.metric_unit||'')}</strong> on ${esc(exp.primary_kpi||'')}.
+        ${isKill ? 'Recommended: '+esc(exp.kill_threshold||'review and redirect budget.') : 'Recommended: '+esc(exp.scale_threshold||'invest further.')}
+      </div>
+    </div>`;
+  }).join('');
 }
 
 /* ===== ROUTING ===== */
@@ -713,7 +851,8 @@ async function addCampaign(){
   renderCampaigns();toggleCampaignForm();
   document.getElementById('cName').value='';document.getElementById('cOwner').value='';document.getElementById('cBudget').value='';
   const {error}=await sb.from('campaigns').insert(row);
-  if(error){showToast('Save failed — '+error.message,true);console.error(error)}else{showToast('Campaign added')}
+  if(error){showToast('Save failed — '+error.message,true);console.error(error)}
+  else{showToast('Campaign added');logActivity('campaign',name,'create','was added with budget '+fmtCurrency(budget))}
 }
 
 async function updateCampaignStatus(id,status){
@@ -721,13 +860,16 @@ async function updateCampaignStatus(id,status){
   c.status=status;renderCampaigns();
   const {error}=await sb.from('campaigns').update({status}).eq('id',id);
   if(error){showToast('Update failed',true);console.error(error)}
+  else logActivity('campaign',c.name,'update','status changed to '+status);
 }
 
 async function deleteCampaign(id){
   if(!confirm('Delete this campaign?'))return;
+  const c=state.campaigns.find(x=>x.id===id);
   state.campaigns=state.campaigns.filter(x=>x.id!==id);renderCampaigns();
   const {error}=await sb.from('campaigns').delete().eq('id',id);
-  if(error){showToast('Delete failed',true);console.error(error)}else{showToast('Campaign deleted')}
+  if(error){showToast('Delete failed',true);console.error(error)}
+  else{showToast('Campaign deleted');logActivity('campaign',c?.name||id,'delete','was removed')}
 }
 
 /* ===== TASKS ===== */
@@ -768,7 +910,8 @@ async function addTask(){
   renderTasks();toggleTaskForm();
   document.getElementById('tDesc').value='';document.getElementById('tOwner').value='';
   const {error}=await sb.from('tasks').insert(row);
-  if(error){showToast('Save failed',true);console.error(error)}else{showToast('Task added')}
+  if(error){showToast('Save failed',true);console.error(error)}
+  else{showToast('Task added');logActivity('task',title,'create','was added to '+status)}
 }
 
 async function updateTaskStatus(id,status){
@@ -776,19 +919,26 @@ async function updateTaskStatus(id,status){
   t.status=status;renderTasks();
   const {error}=await sb.from('tasks').update({status}).eq('id',id);
   if(error){showToast('Update failed',true);console.error(error)}
+  else logActivity('task',t.title,'update','moved to '+status);
 }
 
 async function deleteTask(id){
+  const t=state.tasks.find(x=>x.id===id);
   state.tasks=state.tasks.filter(x=>x.id!==id);renderTasks();
   const {error}=await sb.from('tasks').delete().eq('id',id);
   if(error){showToast('Delete failed',true);console.error(error)}
+  else logActivity('task',t?.title||id,'delete','was removed');
 }
 
 /* ===== EXPERIMENTS ===== */
 function renderExperiments(){
   const list=document.getElementById('expList');
   if(!state.experiments.length){list.innerHTML='<div class="empty">No experiments yet</div>';return}
-  list.innerHTML=state.experiments.map(e=>`
+  list.innerHTML=state.experiments.map(e=>{
+    const history = state.checkins.filter(c=>c.experiment_id===e.id).slice(0,3);
+    const latest = history[0];
+    const flagChip = latest ? `<span class="flag-chip ${latest.flag}">${latest.flag}</span>` : '';
+    return `
     <div class="exp-card">
       <div class="exp-card-header">
         <div>
@@ -796,6 +946,7 @@ function renderExperiments(){
             <div class="exp-card-num">${e.bet_number}</div>
             <div class="exp-card-title">${esc(e.name)}</div>
             <span class="exp-impact">+${fmt(e.impact_attendees)} attendees</span>
+            ${flagChip}
           </div>
           <div style="font-size:13px;color:var(--muted)">${esc(e.hypothesis)}</div>
         </div>
@@ -814,8 +965,27 @@ function renderExperiments(){
         <dt>Kill Threshold</dt><dd style="color:var(--bad)">${esc(e.kill_threshold)}</dd>
         <dt></dt><dd></dd>
       </div>
+      <div class="checkin-section">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Weekly Check-ins (${esc(e.primary_kpi||'')})</div>
+        <div class="checkin-history">
+          ${history.length ? history.map(c=>`
+            <div class="checkin-row">
+              <span class="week">${esc(c.week_label)}</span>
+              <span class="val">${c.metric_value}${esc(e.metric_unit||'')}</span>
+              <span class="flag-chip ${c.flag}" style="margin-left:auto">${c.flag}</span>
+              ${c.note?`<span style="font-style:italic">${esc(c.note)}</span>`:''}
+            </div>
+          `).join('') : '<div class="empty" style="padding:10px;font-size:12px">No check-ins logged yet</div>'}
+        </div>
+        <div class="checkin-form-row">
+          <input id="ci-week-${e.id}" placeholder="e.g. Wk4" style="max-width:80px">
+          <input id="ci-value-${e.id}" type="number" step="any" placeholder="Value (${esc(e.metric_unit||'')})">
+          <input id="ci-note-${e.id}" placeholder="Note (optional)" style="flex:2">
+          <button class="btn btn-outline btn-sm" onclick="addCheckin('${e.id}')">Log Check-in</button>
+        </div>
+      </div>
     </div>
-  `).join('');
+  `}).join('');
 }
 
 async function updateExpStatus(id,status){
@@ -823,28 +993,56 @@ async function updateExpStatus(id,status){
   e.status=status;renderExperiments();
   const {error}=await sb.from('experiments').update({status}).eq('id',id);
   if(error){showToast('Update failed',true);console.error(error)}
+  else logActivity('experiment', e.name, 'update', 'status changed to '+status);
+}
+
+async function addCheckin(expId){
+  const e=state.experiments.find(x=>x.id===expId);if(!e)return;
+  const weekInput=document.getElementById('ci-week-'+expId);
+  const valueInput=document.getElementById('ci-value-'+expId);
+  const noteInput=document.getElementById('ci-note-'+expId);
+  const week_label=weekInput.value.trim();
+  const metric_value=parseFloat(valueInput.value);
+  const note=noteInput.value.trim();
+  if(!week_label||isNaN(metric_value))return alert('Enter both a week label and a numeric value');
+
+  const flag=computeFlag(e,metric_value);
+  const row={id:uid(),experiment_id:expId,week_label,metric_value,metric_label:e.primary_kpi,note,flag};
+  state.checkins.unshift(row);
+  renderExperiments();renderAlerts();
+  weekInput.value='';valueInput.value='';noteInput.value='';
+
+  const {error}=await sb.from('checkins').insert(row);
+  if(error){showToast('Check-in save failed',true);console.error(error)}
+  else{
+    showToast(flag==='kill'?'Logged — KILL threshold crossed':flag==='scale'?'Logged — SCALE threshold crossed':'Check-in logged');
+    logActivity('experiment', e.name, flag==='kill'?'delete':flag==='scale'?'create':'update',
+      `check-in "${week_label}": ${metric_value}${e.metric_unit||''} → flagged ${flag.toUpperCase()}`);
+  }
 }
 
 /* ===== REALTIME SYNC (cross-tab / cross-device) ===== */
 function setupRealtime(){
-  sb.channel('public:campaigns')
-    .on('postgres_changes',{event:'*',schema:'public',table:'campaigns'},async()=>{await fetchAll();renderAllState()})
-    .subscribe();
-  sb.channel('public:tasks')
-    .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},async()=>{await fetchAll();renderAllState()})
-    .subscribe();
-  sb.channel('public:experiments')
-    .on('postgres_changes',{event:'*',schema:'public',table:'experiments'},async()=>{await fetchAll();renderAllState()})
-    .subscribe();
+  let pending=false;
+  const refresh=async()=>{
+    if(pending)return;
+    pending=true;
+    try{await fetchAll();renderAllState()}finally{pending=false}
+  };
+  ['campaigns','tasks','experiments','checkins','activity_log'].forEach(table=>{
+    sb.channel('public:'+table)
+      .on('postgres_changes',{event:'*',schema:'public',table},refresh)
+      .subscribe();
+  });
 }
 
 /* ===== AI CHATBOT ENGINE ===== */
 const SUGGESTED_QUESTIONS=[
   'Which channel has the worst show-up rate?',
   "What's our cheapest channel per attendee?",
-  'Are we on pace for the 2,200 target?',
+  'Any alerts I should know about?',
   'What is driving the gap between registrations and attendance?',
-  'How many campaigns do we have?',
+  'Status of bet 2',
   'What should we do about Paid Social?',
   'Show me the 2027 stretch target bridge'
 ];
@@ -939,52 +1137,89 @@ function matchIntent(q){
     return `I've staged a task creation. Please confirm or cancel above.`;
   }
 
-  /* Reduce budget action */
-  if(/(reduce|cut|lower|decrease)\s.*budget/i.test(low)){
-    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
-    const pctMatch=low.match(/(\d+)\s*%/);
+  /* Resolve a campaign mention, falling back to last-discussed context for pronouns ("it", "that campaign") */
+  function resolveCampaign(text){
+    const campMatch=text.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
     if(campMatch){
       const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
-      if(c){
-        const reduction=pctMatch?parseInt(pctMatch[1])/100:0.3;
-        const newBudget=Math.round(Number(c.budget_2027)*(1-reduction));
-        renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
-          description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(reduction*100)}% reduction)`});
-        return `I've staged a budget reduction for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
-      }
+      if(c){lastContext.campaignId=c.id;return c}
+    }
+    if(/\b(it|that campaign|that channel|same one|this campaign)\b/i.test(text) && lastContext.campaignId){
+      return state.campaigns.find(x=>x.id===lastContext.campaignId)||null;
+    }
+    return null;
+  }
+
+  /* Reduce budget action */
+  if(/(reduce|cut|lower|decrease)\s.*budget/i.test(low)){
+    const c=resolveCampaign(low);
+    const pctMatch=low.match(/(\d+)\s*%/);
+    if(c){
+      const reduction=pctMatch?parseInt(pctMatch[1])/100:0.3;
+      const newBudget=Math.round(Number(c.budget_2027)*(1-reduction));
+      renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
+        description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(reduction*100)}% reduction)`});
+      return `I've staged a budget reduction for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
     }
     return `Please specify which campaign's budget to reduce. Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
   }
 
   /* Increase budget action */
   if(/(increase|raise|boost|scale up)\s.*budget/i.test(low)){
-    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
+    const c=resolveCampaign(low);
     const pctMatch=low.match(/(\d+)\s*%/);
-    if(campMatch){
-      const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
-      if(c){
-        const increase=pctMatch?parseInt(pctMatch[1])/100:0.2;
-        const newBudget=Math.round(Number(c.budget_2027)*(1+increase));
-        renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
-          description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(increase*100)}% increase)`});
-        return `I've staged a budget increase for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
-      }
+    if(c){
+      const increase=pctMatch?parseInt(pctMatch[1])/100:0.2;
+      const newBudget=Math.round(Number(c.budget_2027)*(1+increase));
+      renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
+        description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(increase*100)}% increase)`});
+      return `I've staged a budget increase for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
     }
     return `Please specify which campaign's budget to increase. Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
   }
 
   /* Pause campaign */
   if(/(pause|stop|halt)\s.*(campaign)/i.test(low)){
-    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
-    if(campMatch){
-      const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
-      if(c){
-        renderConfirm({type:'status',campaignId:c.id,campaignName:c.name,newStatus:'paused',
-          description:`<strong>Status change:</strong> ${esc(c.name)} → paused`});
-        return `I've staged pausing <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
-      }
+    const c=resolveCampaign(low);
+    if(c){
+      renderConfirm({type:'status',campaignId:c.id,campaignName:c.name,newStatus:'paused',
+        description:`<strong>Status change:</strong> ${esc(c.name)} → paused`});
+      return `I've staged pausing <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
     }
     return `Which campaign should I pause? Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
+  }
+
+  /* Proactive alerts — anything flagged from logged check-ins */
+  if(/(alert|flag|anything.*wrong|needs?.*attention|what.*issue|any.*problem|what.*broken|status check|health check)/i.test(low)){
+    const flagged=state.experiments.map(e=>({e,ci:latestCheckin(e.id)})).filter(x=>x.ci&&(x.ci.flag==='kill'||x.ci.flag==='scale'));
+    if(!flagged.length){
+      const anyCheckins=state.checkins.length>0;
+      return anyCheckins
+        ? `No experiments are currently past a scale or kill threshold based on logged check-ins. Everything is tracking within its normal band.`
+        : `No check-ins have been logged yet, so I have nothing to flag. Log weekly numbers on the Experiments tab (e.g. cost/registration for Bet #2) and I'll proactively flag kill/scale threshold breaches here.`;
+    }
+    let resp=`<strong>${flagged.length} experiment(s) need attention:</strong>\n\n`;
+    flagged.forEach(({e,ci})=>{
+      const isKill=ci.flag==='kill';
+      resp+=`${isKill?'⚠️':'🚀'} <strong>Bet #${e.bet_number}: ${esc(e.name)}</strong> — ${isKill?'KILL':'SCALE'} threshold crossed (latest: ${ci.metric_value}${esc(e.metric_unit||'')} on "${esc(ci.week_label)}")\n${isKill?'Kill action: '+esc(e.kill_threshold||''):'Scale action: '+esc(e.scale_threshold||'')}\n\n`;
+    });
+    return resp;
+  }
+
+  /* Check-in / status of a specific bet */
+  if(/(check.?in|progress|status).*(bet|experiment)|bet\s*#?\s*\d/i.test(low)){
+    const betMatch=low.match(/bet\s*#?\s*(\d)/i);
+    let e=betMatch?state.experiments.find(x=>String(x.bet_number)===betMatch[1]):null;
+    if(!e && lastContext.experimentId) e=state.experiments.find(x=>x.id===lastContext.experimentId);
+    if(e){
+      lastContext.experimentId=e.id;
+      const history=state.checkins.filter(c=>c.experiment_id===e.id).slice(0,5);
+      if(!history.length) return `<strong>Bet #${e.bet_number}: ${esc(e.name)}</strong> has no check-ins logged yet. Status is currently <strong>${e.status}</strong>. Scale threshold: ${esc(e.scale_threshold||'n/a')}. Kill threshold: ${esc(e.kill_threshold||'n/a')}.`;
+      let resp=`<strong>Bet #${e.bet_number}: ${esc(e.name)}</strong> — status: ${e.status}\n\n`;
+      history.forEach(c=>{resp+=`• ${esc(c.week_label)}: <strong>${c.metric_value}${esc(e.metric_unit||'')}</strong> — flagged <strong>${c.flag.toUpperCase()}</strong>${c.note?' ('+esc(c.note)+')':''}\n`});
+      return resp;
+    }
+    return `Which bet? Try "status of bet 2" or just the bet number (1-5).`;
   }
 
   /* Bridge / stretch target */
@@ -1029,6 +1264,7 @@ function matchIntent(q){
   /* Paid Social specific */
   if(/(paid social|what.*do.*about.*paid)/i.test(low)){
     const ps=state.campaigns.find(c=>c.name.toLowerCase().includes('paid social'));
+    if(ps)lastContext.campaignId=ps.id;
     return `<strong>Paid Social</strong> is our worst-performing channel on both metrics:\n• Show-up rate: <strong>58.6%</strong> (vs 76.6% average)\n• CAC: <strong>₹274/attendee</strong> (vs ₹141 blended)\n\nIn the 2027 plan, we've already cut its budget from ₹93,000 (2025) to <strong>${ps?fmtCurrency(ps.budget_2027):'₹25,000'}</strong> — a ~73% reduction. It's currently <strong>${ps?ps.status:'paused'}</strong>.\n\nWe haven't killed it entirely because we can't rule out assisted/brand-awareness conversions from the available data. The recommendation: keep it at this minimal level and monitor cost-per-registration weekly (Bet #2's threshold: kill if it exceeds ₹130/reg for 2 weeks).`;
   }
 
@@ -1071,7 +1307,7 @@ function matchIntent(q){
 
   /* Greeting */
   if(/(hello|hi|hey|what can you|help|what do you)/i.test(low))
-    return `I'm your AI Growth Analyst for CampusFest 2027. I can:\n\n• <strong>Diagnose</strong> — channel performance, funnel drop-offs, no-show patterns\n• <strong>Compare</strong> — channels by show-up rate, CAC, or efficiency\n• <strong>Report</strong> — targets, experiments, tasks, budget allocation\n• <strong>Act</strong> — propose budget changes, create tasks, pause campaigns (with your confirmation)\n\nAll my answers are grounded in the reconciled 2025 Attendee Dataset, and my live data comes from the shared Supabase database — so these answers reflect what every teammate sees on the dashboard right now.`;
+    return `I'm your AI Growth Analyst for CampusFest 2027. I can:\n\n• <strong>Diagnose</strong> — channel performance, funnel drop-offs, no-show patterns\n• <strong>Compare</strong> — channels by show-up rate, CAC, or efficiency\n• <strong>Report</strong> — targets, experiments, tasks, budget allocation\n• <strong>Act</strong> — propose budget changes, create tasks, pause campaigns (with your confirmation)\n• <strong>Monitor</strong> — ask "any alerts?" and I'll proactively flag any bet that's crossed its scale/kill threshold from logged weekly check-ins\n• <strong>Remember context</strong> — ask about Paid Social, then just say "cut its budget by 20%" and I'll know what "its" means\n\nAll my answers are grounded in the reconciled 2025 Attendee Dataset, and my live data comes from the shared Supabase database — so these answers reflect what every teammate sees on the dashboard right now.`;
 
   /* Fallback */
   return `I don't have specific data to answer that question from the Attendee Dataset. I can help with:\n\n• Channel performance (show-up rates, CAC, comparisons)\n• Funnel analysis (impressions → attendance)\n• Target attainment and 2027 projections\n• Campaign/task/experiment status\n• Budget recommendations\n• Creating tasks or changing campaign budgets\n\nTry rephrasing, or ask one of the suggested questions above.`;
@@ -1100,10 +1336,12 @@ async function connectAndLoad(){
     renderAllState();
     setConn(true,'Supabase · Live');
     if(!_realtimeStarted){setupRealtime();_realtimeStarted=true}
+    document.getElementById('loadOverlay').classList.add('hide');
   }catch(err){
     console.error(err);
     setConn(false,'Offline — retrying');
     showToast('Could not reach Supabase. Check the URL/key and that the schema SQL has been run.',true);
+    document.getElementById('loadOverlay').classList.add('hide');
     setTimeout(connectAndLoad,4000);
   }
 }
