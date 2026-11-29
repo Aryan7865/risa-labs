@@ -136,7 +136,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .funnel-step{display:flex;align-items:center;gap:12px;padding:8px 0}
 .funnel-label{font-size:12px;font-weight:600;color:var(--muted);min-width:120px;text-align:right}
 .funnel-bar-wrap{flex:1;position:relative}
-.funnel-bar{height:32px;border-radius:7px;transition:width .6s ease;display:flex;align-items:center;padding:0 12px;min-width:40px}
+.funnel-bar{height:32px;border-radius:7px;transition:width .6s ease;display:flex;align-items:center;padding:0 12px;min-width:86px}
 .funnel-bar span{font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
 .funnel-drop{font-size:11px;color:var(--bad);font-weight:600;min-width:60px}
 
@@ -709,7 +709,7 @@ function renderFunnel(){
       <div class="funnel-label">${esc(step.label)}</div>
       <div class="funnel-bar-wrap">
         <div class="funnel-bar" style="width:${Math.max(pct,4)}%;background:${colors[i]}">
-          <span>${fmt(step.value)}</span>
+          <span style="color:${i>=3&&i<=5?'#064e47':'#fff'}">${fmt(step.value)}</span>
         </div>
       </div>
       <div class="funnel-drop">${drop}</div>
