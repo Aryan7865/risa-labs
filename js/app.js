@@ -69,7 +69,12 @@ function openPanel(title,body,foot){
 function closePanel(){$('panel').classList.remove('open');$('scrim').classList.remove('open');if(panelReturnFocus)panelReturnFocus.focus()}
 
 /* ===== DATA ===== */
-async function fetchAll(){
+let lastLocalWrite=0;
+async function fetchAll(){applySnapshot(await fetchSnapshot())}
+function applySnapshot(s){
+  state.campaigns=s.c;state.tasks=s.t;state.experiments=s.e;state.checkins=s.ch;state.activity=s.a;state.loaded=true;
+}
+async function fetchSnapshot(){
   const [c,t,e,ch,a]=await Promise.all([
     sb.from('campaigns').select('*').order('created_at',{ascending:true}),
     sb.from('tasks').select('*').order('created_at',{ascending:true}),
@@ -78,9 +83,7 @@ async function fetchAll(){
     sb.from('activity_log').select('*').order('created_at',{ascending:false}).limit(30)
   ]);
   if(c.error||t.error||e.error)throw (c.error||t.error||e.error);
-  state.campaigns=c.data||[];state.tasks=t.data||[];state.experiments=e.data||[];
-  state.checkins=ch.error?[]:(ch.data||[]);state.activity=a.error?[]:(a.data||[]);
-  state.loaded=true;
+  return {c:c.data||[],t:t.data||[],e:e.data||[],ch:ch.error?[]:(ch.data||[]),a:a.error?[]:(a.data||[])};
 }
 async function logActivity(entityType,entityName,action,detail){
   const row={entity_type:entityType,entity_name:entityName,action,detail};
@@ -564,6 +567,7 @@ function experimentPanel(e){
 
 /* ===== RENDER ALL ===== */
 function renderAllState(){
+  lastLocalWrite=Date.now();
   renderOverview(false);renderCampaigns();renderTasks();renderExperiments();renderBell();
   if(typeof renderAIContext==='function')renderAIContext();
 }
@@ -571,8 +575,13 @@ function renderAllState(){
 /* ===== REALTIME ===== */
 let rtTimer=null;
 function setupRealtime(){
-  const refresh=()=>{clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{try{await fetchAll();renderAllState()}catch(e){console.error(e)}},350)};
-  ['campaigns','tasks','experiments','checkins','activity_log'].forEach(table=>sb.channel('rt:'+table).on('postgres_changes',{event:'*',schema:'public',table},refresh).subscribe());
+  // A snapshot read that started before a local optimistic edit is stale; discard it and re-read.
+  const refresh=(tries=0)=>{clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{
+    const started=Date.now();
+    try{const snap=await fetchSnapshot();
+      if(lastLocalWrite>=started&&tries<5){refresh(tries+1);return}
+      applySnapshot(snap);renderAllState()}catch(e){console.error(e)}},350)};
+  ['campaigns','tasks','experiments','checkins','activity_log'].forEach(table=>sb.channel('rt:'+table).on('postgres_changes',{event:'*',schema:'public',table},()=>refresh()).subscribe());
 }
 
 /* ===== EVENTS ===== */
