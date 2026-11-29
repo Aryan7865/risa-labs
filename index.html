@@ -264,7 +264,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       <h1>Campus<span>Fest</span> Growth Center</h1>
       <div class="header-sub">Sahyadri Heights University, Pune — Challenge A: Attendee Growth, 2027 Edition</div>
     </div>
-    <div class="header-badge" id="connBadge"><span class="status-dot"></span><span id="connText">Connecting…</span></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="btn-icon" onclick="manualRefresh()" title="Refresh now" style="color:var(--accent);border-color:var(--accent-bg)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      </button>
+      <div class="header-badge" id="connBadge"><span class="status-dot"></span><span id="connText">Connecting…</span></div>
+    </div>
   </div>
 </div>
 
@@ -415,7 +420,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 <!-- ========== CAMPAIGNS ========== -->
 <section id="sec-campaigns" class="section">
   <div class="section-header">
-    <h2>Campaign Manager — 2027 Edition</h2>
+    <h2 style="display:flex;align-items:center;gap:10px"><span class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Campaign Manager — 2027 Edition</h2>
     <button class="btn btn-primary" onclick="toggleCampaignForm()">+ New Campaign</button>
   </div>
   <div id="campaignForm" style="display:none" class="card">
@@ -445,7 +450,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 <!-- ========== TASKS ========== -->
 <section id="sec-tasks" class="section">
   <div class="section-header">
-    <h2>Task Board</h2>
+    <h2 style="display:flex;align-items:center;gap:10px"><span class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span>Task Board</h2>
     <button class="btn btn-primary" onclick="toggleTaskForm()">+ New Task</button>
   </div>
   <div id="taskForm" style="display:none" class="card">
@@ -480,8 +485,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 <!-- ========== EXPERIMENTS ========== -->
 <section id="sec-experiments" class="section">
   <div class="section-header">
-    <h2>Growth Experiment Tracker</h2>
-    <div class="card-subtitle">5 bets from the growth strategy — each with scale/kill thresholds</div>
+    <h2 style="display:flex;align-items:center;gap:10px"><span class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 7H5l4-7V3z"/><path d="M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></span>Growth Experiment Tracker</h2>
+    <div class="card-subtitle">5 bets from the growth strategy — log weekly numbers below to auto-flag scale/kill status</div>
   </div>
   <div id="expList"></div>
 </section>
@@ -845,7 +850,7 @@ async function addCampaign(){
   const owner=document.getElementById('cOwner').value.trim();
   const budget=parseInt(document.getElementById('cBudget').value)||0;
   const status=document.getElementById('cStatus').value;
-  if(!name)return alert('Enter a campaign name');
+  if(!name)return showToast('Enter a campaign name',true);
   const row={id:uid(),name,channel:name.toLowerCase().replace(/\s+/g,'_'),owner,budget_2027:budget,budget_2025:0,status};
   state.campaigns.push(row);
   renderCampaigns();toggleCampaignForm();
@@ -904,7 +909,7 @@ async function addTask(){
   const title=document.getElementById('tDesc').value.trim();
   const owner=document.getElementById('tOwner').value.trim();
   const status=document.getElementById('tStatus').value;
-  if(!title)return alert('Enter a task description');
+  if(!title)return showToast('Enter a task description',true);
   const row={id:uid(),title,owner:owner||'Unassigned',status,priority:'medium'};
   state.tasks.push(row);
   renderTasks();toggleTaskForm();
@@ -1004,7 +1009,7 @@ async function addCheckin(expId){
   const week_label=weekInput.value.trim();
   const metric_value=parseFloat(valueInput.value);
   const note=noteInput.value.trim();
-  if(!week_label||isNaN(metric_value))return alert('Enter both a week label and a numeric value');
+  if(!week_label||isNaN(metric_value))return showToast('Enter both a week label and a numeric value',true);
 
   const flag=computeFlag(e,metric_value);
   const row={id:uid(),experiment_id:expId,week_label,metric_value,metric_label:e.primary_kpi,note,flag};
@@ -1344,6 +1349,10 @@ async function connectAndLoad(){
     document.getElementById('loadOverlay').classList.add('hide');
     setTimeout(connectAndLoad,4000);
   }
+}
+
+async function manualRefresh(){
+  try{await fetchAll();renderAllState();showToast('Refreshed')}catch(e){showToast('Refresh failed',true)}
 }
 
 function init(){
