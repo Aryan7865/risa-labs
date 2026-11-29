@@ -192,7 +192,7 @@ function matchIntent(q){
     return `The dataset has no venue-capacity field - this is an <strong>assumption</strong>, not a sourced fact.\n\nWe assume a cumulative 2-day unique-attendance cap of <strong>~6,000</strong> (distinct from simultaneous venue occupancy, which we don't model). Our stretch target of ~4,500 sits comfortably under this. The assumption is sized conservatively vs COEP's real benchmark range, since Sahyadri Heights University is a smaller fictional institution.`;
 
   /* Greeting */
-  if(/\b(hello|hi|hey)\b|what can you|\bhelp\b|what do you/i.test(low))
+  if(/\b(hello+|hi+|hey+|hiya|yo)\b|what can you|\bhelp\b|what do you/i.test(low))
     return `I'm your AI Growth Analyst for CampusFest 2027. I can:\n\n• <strong>Diagnose</strong> - channel performance, funnel drop-offs, no-show patterns\n• <strong>Compare</strong> - channels by show-up rate, CAC, or efficiency\n• <strong>Report</strong> - targets, experiments, tasks, budget allocation\n• <strong>Act</strong> - propose budget changes, create tasks, pause campaigns (with your confirmation)\n• <strong>Monitor</strong> - ask "any alerts?" and I'll proactively flag any bet that's crossed its scale/kill threshold from logged weekly check-ins\n• <strong>Remember context</strong> - ask about Paid Social, then just say "cut its budget by 20%" and I'll know what "its" means\n\nAll my answers are grounded in the reconciled 2025 Attendee Dataset, and my live data comes from the shared Supabase database - so these answers reflect what every teammate sees on the dashboard right now.`;
 
   /* Fallback */

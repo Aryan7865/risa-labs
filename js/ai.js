@@ -16,6 +16,7 @@ const proposals={};
 /* Only <strong>, <em>, <br> survive; everything else is escaped. Stored messages are untrusted. */
 function safeRich(html){
   return esc(String(html).replace(/\n/g,'<br>'))
+    .replace(/&amp;(lt|gt|amp|quot|#39);/g,'&$1;')            // keep entities the engine already escaped (renders as text)
     .replace(/&lt;(\/?)(strong|em)&gt;/g,'<$1$2>').replace(/&lt;br\s*\/?&gt;/g,'<br>');
 }
 
