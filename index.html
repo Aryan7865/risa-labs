@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusFest Growth Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--surface:#f8fafc;--surface-2:#f1f5f9;--border:#e2e8f0;
+  --fg:#0f172a;--muted:#64748b;--light:#94a3b8;
+  --accent:#0d9488;--accent-hover:#0f766e;--accent-bg:#f0fdfa;--accent-fg:#fff;
+  --good:#16a34a;--good-bg:#f0fdf4;--warn:#d97706;--warn-bg:#fffbeb;
+  --bad:#dc2626;--bad-bg:#fef2f2;
+  --radius:12px;--radius-sm:7px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 8px 24px rgba(15,23,42,.08);
+  --shadow-lg:0 20px 40px rgba(15,23,42,.12);
+}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--surface);color:var(--fg);line-height:1.5;min-height:100vh}
+h1,h2,h3,h4{font-weight:700;line-height:1.2}
+
+/* Header */
+.header{background:#fff;border-bottom:1px solid var(--border);padding:16px 24px;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1320px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.header h1{font-size:20px;font-weight:800;color:var(--fg)}
+.header h1 span{color:var(--accent)}
+.header-sub{font-size:12px;color:var(--muted);font-weight:500}
+.header-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-bg);padding:5px 12px;border-radius:20px;transition:all .3s}
+.header-badge.offline{color:var(--warn);background:var(--warn-bg)}
+.status-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;flex-shrink:0;animation:pulse 2s infinite}
+.header-badge.offline .status-dot{background:var(--warn);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* Nav */
+.nav{background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.nav-inner{max-width:1320px;margin:0 auto;display:flex;gap:0;padding:0 24px}
+.nav a{display:flex;align-items:center;gap:6px;padding:13px 16px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.nav a:hover{color:var(--fg)}
+.nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav a svg{width:16px;height:16px;flex-shrink:0}
+
+/* Main */
+.main{max-width:1320px;margin:0 auto;padding:24px}
+.section{display:none}
+.section.active{display:block;animation:fadeIn .25s ease}
+
+/* KPI Grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:24px}
+.kpi-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;transition:box-shadow .2s,transform .2s}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.kpi-label{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kpi-value{font-size:27px;font-weight:800;color:var(--fg);letter-spacing:-.5px}
+.kpi-sub{font-size:11px;color:var(--light);margin-top:4px}
+.kpi-card.accent .kpi-value{color:var(--accent)}
+.kpi-card.good .kpi-value{color:var(--good)}
+.kpi-card.warn .kpi-value{color:var(--warn)}
+
+/* Cards */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.card-title{font-size:14px;font-weight:700;color:var(--fg)}
+.card-subtitle{font-size:12px;color:var(--muted)}
+
+/* Grid layouts */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+/* Tables */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:10px 12px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--surface-2);vertical-align:middle}
+tbody tr:hover{background:var(--surface)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar-cell{min-width:100px}
+.bar-bg{background:var(--surface-2);border-radius:4px;height:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.bar-fill.good{background:var(--good)}
+.bar-fill.warn{background:var(--warn)}
+.bar-fill.bad{background:var(--bad)}
+.bar-fill.accent{background:var(--accent)}
+
+/* Pills */
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;text-transform:capitalize}
+.pill-running{background:#dbeafe;color:#1d4ed8}
+.pill-paused{background:#fef3c7;color:#92400e}
+.pill-proposed{background:var(--surface-2);color:var(--muted)}
+.pill-scaled{background:#d1fae5;color:#065f46}
+.pill-killed{background:#fecaca;color:#991b1b}
+.pill-todo{background:var(--surface-2);color:var(--muted)}
+.pill-doing{background:#dbeafe;color:#1d4ed8}
+.pill-done{background:#d1fae5;color:#065f46}
+.pill-planned{background:var(--surface-2);color:var(--muted)}
+.pill-ended{background:#e2e8f0;color:#475569}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-size:13px;font-weight:600;border:none;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover);box-shadow:0 4px 12px rgba(13,148,136,.3)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--fg)}
+.btn-outline:hover{background:var(--surface);border-color:var(--muted)}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-danger{background:var(--bad);color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-icon{padding:6px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--muted);transition:all .15s}
+.btn-icon:hover{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Forms */
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.form-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
+.form-group label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{font-family:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--fg);outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,148,136,.1)}
+
+/* Chart containers */
+.chart-container{position:relative;height:300px;width:100%}
+.chart-container-sm{height:200px}
+
+/* Target attainment */
+.target-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--surface-2)}
+.target-row:last-child{border:none}
+.target-label{font-size:13px;font-weight:600;min-width:120px}
+.target-bar-wrap{flex:1;position:relative}
+.target-bar-bg{height:24px;background:var(--surface-2);border-radius:12px;overflow:hidden;position:relative}
+.target-bar-fill{height:100%;border-radius:12px;transition:width .6s ease}
+.target-pct{font-size:13px;font-weight:700;min-width:60px;text-align:right}
+
+/* Funnel */
+.funnel-step{display:flex;align-items:center;gap:12px;padding:8px 0}
+.funnel-label{font-size:12px;font-weight:600;color:var(--muted);min-width:120px;text-align:right}
+.funnel-bar-wrap{flex:1;position:relative}
+.funnel-bar{height:32px;border-radius:7px;transition:width .6s ease;display:flex;align-items:center;padding:0 12px;min-width:40px}
+.funnel-bar span{font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.funnel-drop{font-size:11px;color:var(--bad);font-weight:600;min-width:60px}
+
+/* Chat */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 220px);min-height:500px}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.chat-suggestions button{font-size:12px;padding:6px 14px;border:1px solid var(--border);border-radius:20px;background:#fff;color:var(--accent);cursor:pointer;font-family:inherit;font-weight:500;transition:all .15s}
+.chat-suggestions button:hover{background:var(--accent-bg);border-color:var(--accent)}
+.chat-log{flex:1;overflow-y:auto;padding:16px 0;display:flex;flex-direction:column;gap:12px}
+.chat-msg{max-width:85%;padding:12px 16px;border-radius:16px;font-size:13px;line-height:1.6;animation:fadeIn .2s ease}
+.chat-msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.chat-msg.bot{align-self:flex-start;background:var(--surface);color:var(--fg);border-bottom-left-radius:4px;border:1px solid var(--border)}
+.chat-msg.bot strong{color:var(--accent)}
+.chat-input-row{display:flex;gap:8px;padding:12px 0;border-top:1px solid var(--border)}
+.chat-input-row input{flex:1}
+.confirm-box{background:var(--accent-bg);border:1px solid var(--accent);border-radius:var(--radius);padding:16px;margin:8px 0}
+.confirm-box p{font-size:13px;margin-bottom:12px;font-weight:500}
+.confirm-box .confirm-actions{display:flex;gap:8px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Bridge table */
+.bridge-table{font-size:12px;width:100%}
+.bridge-table td{padding:6px 10px}
+.bridge-table .bridge-add{color:var(--good);font-weight:600}
+.bridge-table .bridge-total{font-weight:800;border-top:2px solid var(--border)}
+
+/* Section headers */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.section-header h2{font-size:18px}
+
+/* List items */
+.list-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;background:#fff;transition:box-shadow .15s;flex-wrap:wrap;gap:8px}
+.list-item:hover{box-shadow:var(--shadow)}
+.list-item-main{flex:1;min-width:200px}
+.list-item-title{font-size:14px;font-weight:600}
+.list-item-meta{font-size:12px;color:var(--muted);display:flex;gap:12px;margin-top:4px;flex-wrap:wrap}
+.list-item-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* Experiment cards */
+.exp-card{border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:12px;background:#fff}
+.exp-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:8px}
+.exp-card-title{font-size:15px;font-weight:700}
+.exp-card-num{font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-bg);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.exp-detail{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-top:12px}
+.exp-detail dt{color:var(--muted);font-weight:600}
+.exp-detail dd{font-weight:500}
+.exp-impact{font-size:11px;font-weight:700;color:var(--good);background:var(--good-bg);padding:3px 10px;border-radius:20px;white-space:nowrap}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--fg);color:#fff;padding:12px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:var(--bad)}
+
+/* Loading skeleton */
+.skel{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:6px;height:14px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Responsive */
+@media(max-width:640px){
+  .header{padding:12px 16px}
+  .header h1{font-size:16px}
+  .nav-inner{padding:0 16px}
+  .main{padding:16px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi-value{font-size:22px}
+  .form-row{flex-direction:column}
+  .form-group{min-width:100%}
+  .chat-msg{max-width:95%}
+}
+
+/* Empty state */
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>Campus<span>Fest</span> Growth Center</h1>
+      <div class="header-sub">Sahyadri Heights University, Pune — Challenge A: Attendee Growth, 2027 Edition</div>
+    </div>
+    <div class="header-badge" id="connBadge"><span class="status-dot"></span><span id="connText">Connecting…</span></div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#dashboard" class="active" onclick="showView('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="#campaigns" onclick="showView('campaigns',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Campaigns
+    </a>
+    <a href="#tasks" onclick="showView('tasks',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Tasks
+    </a>
+    <a href="#experiments" onclick="showView('experiments',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 7H5l4-7V3z"/><path d="M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg>
+      Experiments
+    </a>
+    <a href="#analyst" onclick="showView('analyst',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      AI Analyst
+    </a>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ========== DASHBOARD ========== -->
+<section id="sec-dashboard" class="section active">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Confirmed Registrants</div>
+      <div class="kpi-value">2,540</div>
+      <div class="kpi-sub">of 2,840 total registrations</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">Verified Attendees</div>
+      <div class="kpi-value">2,070</div>
+      <div class="kpi-sub">1,945 registered + 125 walk-ins</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">True Show-up Rate</div>
+      <div class="kpi-value">76.6%</div>
+      <div class="kpi-sub">595 confirmed no-shows</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Blended CAC</div>
+      <div class="kpi-value">₹141</div>
+      <div class="kpi-sub">₹274K spend / 1,945 attributed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">2027 Base Case</div>
+      <div class="kpi-value">~2,070</div>
+      <div class="kpi-sub">Flat replay of 2025 actual</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="kpi-label">2027 Stretch Target</div>
+      <div class="kpi-value">~4,500</div>
+      <div class="kpi-sub">2.2x base, 5 bets</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Acquisition Funnel (2025 Actual)</div>
+      </div>
+      <div id="funnelContainer"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Target Attainment</div>
+      </div>
+      <div id="targetContainer"></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:0">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Channel Performance (Show-up Rate)</div>
+      </div>
+      <div class="chart-container"><canvas id="showupChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Channel CAC (₹ per Attendee)</div>
+      </div>
+      <div class="chart-container"><canvas id="cacChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Channel Comparison — Reconciled 2025 Data</div>
+      <div class="card-subtitle">Person-level verified, consistent denominator</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th class="num">Confirmed</th>
+            <th class="num">Attended</th>
+            <th>Show-up</th>
+            <th class="num">Spend</th>
+            <th class="num">CAC/Attendee</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody id="channelTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">2027 Stretch Target Bridge</div>
+      <div class="card-subtitle">Base case → 4,500 via 5 non-overlapping bets</div>
+    </div>
+    <table class="bridge-table">
+      <tbody>
+        <tr><td>Historical baseline (clean)</td><td class="num" style="font-weight:700">2,070</td><td></td></tr>
+        <tr><td>+ Acquisition reallocation (Bet #2)</td><td class="num bridge-add">+1,381</td><td class="num">→ 3,451</td></tr>
+        <tr><td>+ Retention improvement (Bet #1)</td><td class="num bridge-add">+200</td><td class="num">→ 3,651</td></tr>
+        <tr><td>+ Inter-college competitions (Bet #3)</td><td class="num bridge-add">+500</td><td class="num">→ 4,151</td></tr>
+        <tr><td>+ Referral/leaderboard (Bet #4)</td><td class="num bridge-add">+150</td><td class="num">→ 4,301</td></tr>
+        <tr><td>+ Outstation travel subsidy (Bet #5)</td><td class="num bridge-add">+200</td><td class="num">→ 4,501</td></tr>
+        <tr class="bridge-total"><td>Ambitious stretch target</td><td></td><td class="num" style="color:var(--accent)">≈ 4,500</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ========== CAMPAIGNS ========== -->
+<section id="sec-campaigns" class="section">
+  <div class="section-header">
+    <h2>Campaign Manager — 2027 Edition</h2>
+    <button class="btn btn-primary" onclick="toggleCampaignForm()">+ New Campaign</button>
+  </div>
+  <div id="campaignForm" style="display:none" class="card">
+    <div class="form-row">
+      <div class="form-group"><label>Campaign Name</label><input id="cName" placeholder="e.g. Instagram Reels"></div>
+      <div class="form-group"><label>Owner</label><input id="cOwner" placeholder="e.g. Arjun Verma"></div>
+      <div class="form-group"><label>2027 Budget (₹)</label><input id="cBudget" type="number" placeholder="50000"></div>
+      <div class="form-group"><label>Status</label>
+        <select id="cStatus"><option>planned</option><option>running</option><option>paused</option><option>scaled</option><option>ended</option></select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="addCampaign()">Add Campaign</button>
+      <button class="btn btn-outline" onclick="toggleCampaignForm()">Cancel</button>
+    </div>
+  </div>
+  <div id="campaignList"></div>
+  <div class="card" style="margin-top:20px">
+    <div class="card-title" style="margin-bottom:12px">Total 2027 Budget Allocation</div>
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <div style="width:200px;height:200px"><canvas id="budgetChart"></canvas></div>
+      <div id="budgetLegend" style="font-size:12px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TASKS ========== -->
+<section id="sec-tasks" class="section">
+  <div class="section-header">
+    <h2>Task Board</h2>
+    <button class="btn btn-primary" onclick="toggleTaskForm()">+ New Task</button>
+  </div>
+  <div id="taskForm" style="display:none" class="card">
+    <div class="form-row">
+      <div class="form-group" style="flex:3"><label>Description</label><input id="tDesc" placeholder="e.g. Draft reconfirmation SMS flow"></div>
+      <div class="form-group"><label>Owner</label><input id="tOwner" placeholder="e.g. Ops lead"></div>
+      <div class="form-group"><label>Status</label>
+        <select id="tStatus"><option>todo</option><option>doing</option><option>done</option></select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+      <button class="btn btn-outline" onclick="toggleTaskForm()">Cancel</button>
+    </div>
+  </div>
+  <div class="grid-3" id="taskBoard">
+    <div>
+      <h3 style="font-size:13px;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">To Do</h3>
+      <div id="tasksTodo"></div>
+    </div>
+    <div>
+      <h3 style="font-size:13px;color:#1d4ed8;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">In Progress</h3>
+      <div id="tasksDoing"></div>
+    </div>
+    <div>
+      <h3 style="font-size:13px;color:var(--good);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">Done</h3>
+      <div id="tasksDone"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== EXPERIMENTS ========== -->
+<section id="sec-experiments" class="section">
+  <div class="section-header">
+    <h2>Growth Experiment Tracker</h2>
+    <div class="card-subtitle">5 bets from the growth strategy — each with scale/kill thresholds</div>
+  </div>
+  <div id="expList"></div>
+</section>
+
+<!-- ========== AI ANALYST ========== -->
+<section id="sec-analyst" class="section">
+  <div class="chat-wrap">
+    <div class="card-title" style="margin-bottom:4px">AI Growth Analyst</div>
+    <div class="card-subtitle" style="margin-bottom:0">Answers grounded in reconciled 2025 data and live campaign/task/experiment state. Try a question:</div>
+    <div class="chat-suggestions" id="suggestions"></div>
+    <div class="chat-log" id="chatLog"></div>
+    <div id="confirmSlot"></div>
+    <div class="chat-input-row">
+      <input id="chatInput" placeholder="Ask about funnel, channels, campaigns, tasks, experiments..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-primary" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer style="text-align:center;padding:24px;font-size:11px;color:var(--light);border-top:1px solid var(--border);margin-top:40px">
+  CampusFest Growth Center · Challenge A, Attendee Growth · Backed by Supabase (Postgres + realtime) · Built on reconciled 2025 Attendee Dataset
+</footer>
+
+<script>
+/* ===== SUPABASE CLIENT ===== */
+const SUPABASE_URL = 'https://zwhmayqdkhtcjazmzxqf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_5qoNP9dWivHDWf9lcyA9_Q_I3XQkueS';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function setConn(ok, msg){
+  const badge=document.getElementById('connBadge');
+  const text=document.getElementById('connText');
+  badge.classList.toggle('offline', !ok);
+  text.textContent = msg;
+}
+
+function showToast(msg, isError){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show'+(isError?' error':'');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ===== BASELINE DATA (immutable 2025 source) ===== */
+const BASELINE = {
+  funnel: [
+    {label:'Impressions', value:1032918},
+    {label:'Clicks', value:32188},
+    {label:'Landing Sessions', value:24736},
+    {label:'Registration Starts', value:5574},
+    {label:'Registrations', value:2840},
+    {label:'Confirmed', value:2540},
+    {label:'Verified Attendees', value:2070}
+  ],
+  channels: [
+    {name:'College Partnerships', confirmed:420, attended:385, showUp:91.7, spend:31000, cac:81},
+    {name:'Student Referrals', confirmed:320, attended:275, showUp:85.9, spend:19000, cac:69},
+    {name:'Community Groups', confirmed:185, attended:165, showUp:89.2, spend:16000, cac:97},
+    {name:'Campus Ambassadors', confirmed:480, attended:390, showUp:81.2, spend:42000, cac:108},
+    {name:'Organic Search', confirmed:265, attended:215, showUp:81.1, spend:14000, cac:65},
+    {name:'Creator Partners', confirmed:290, attended:175, showUp:60.3, spend:59000, cac:337},
+    {name:'Paid Social', confirmed:580, attended:340, showUp:58.6, spend:93000, cac:274},
+    {name:'Direct/Unattributed', confirmed:0, attended:125, showUp:null, spend:null, cac:null}
+  ],
+  totals: {
+    confirmedRegistrants:2540, verifiedAttendees:2070, registeredAttendees:1945,
+    cleanWalkIns:125, noShows:595, showUpRate:76.6,
+    totalSpend:274000, blendedCAC:141, totalRegistrations:2840
+  },
+  targets: {
+    original:{label:'Original Plan (Jan)', goal:1800, actual:2070, pct:115.0},
+    revised:{label:'Revised Plan (Mar)', goal:2200, actual:2070, pct:94.1}
+  },
+  plan2027: {baseCase:2070, stretch:4500, budget:450000}
+};
+
+/* ===== STATE (backed by Supabase) ===== */
+let state = { campaigns: [], tasks: [], experiments: [] };
+
+async function fetchAll(){
+  const [c, t, e] = await Promise.all([
+    sb.from('campaigns').select('*').order('created_at', { ascending: true }),
+    sb.from('tasks').select('*').order('created_at', { ascending: true }),
+    sb.from('experiments').select('*').order('bet_number', { ascending: true })
+  ]);
+  if (c.error || t.error || e.error) {
+    console.error(c.error || t.error || e.error);
+    throw (c.error || t.error || e.error);
+  }
+  state.campaigns = c.data || [];
+  state.tasks = t.data || [];
+  state.experiments = e.data || [];
+}
+
+function renderAllState(){
+  renderCampaigns();
+  renderTasks();
+  renderExperiments();
+}
+
+/* ===== ROUTING ===== */
+function showView(name,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
+  if(el)el.classList.add('active');
+  else document.querySelector('.nav a[href="#'+name+'"]')?.classList.add('active');
+}
+window.addEventListener('hashchange',()=>{
+  const h=location.hash.slice(1)||'dashboard';
+  showView(h);
+});
+
+/* ===== HELPERS ===== */
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+function fmt(n){if(n==null)return '—';return n.toLocaleString('en-IN')}
+function fmtCurrency(n){if(n==null)return 'N/A';return '₹'+Number(n).toLocaleString('en-IN')}
+function pillClass(s){return 'pill pill-'+(s||'planned')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function statusColor(rate){if(rate>=80)return'good';if(rate>=65)return'warn';return'bad'}
+
+/* ===== DASHBOARD RENDERING ===== */
+function renderFunnel(){
+  const c=document.getElementById('funnelContainer');
+  const max=BASELINE.funnel[0].value;
+  let html='';
+  BASELINE.funnel.forEach((step,i)=>{
+    const pct=(step.value/max*100);
+    const drop=i>0?((1-step.value/BASELINE.funnel[i-1].value)*100).toFixed(1)+'% drop':'';
+    const colors=['#0d9488','#14b8a6','#2dd4bf','#5eead4','#99f6e4','#b2f5ea','#0f766e'];
+    html+=`<div class="funnel-step">
+      <div class="funnel-label">${esc(step.label)}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${Math.max(pct,4)}%;background:${colors[i]}">
+          <span>${fmt(step.value)}</span>
+        </div>
+      </div>
+      <div class="funnel-drop">${drop}</div>
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+function renderTargets(){
+  const c=document.getElementById('targetContainer');
+  const tgts=[BASELINE.targets.original,BASELINE.targets.revised];
+  let html='';
+  tgts.forEach(t=>{
+    const over=t.pct>=100;
+    const color=over?'var(--good)':'var(--bad)';
+    const fillPct=Math.min(t.pct,120);
+    html+=`<div class="target-row">
+      <div class="target-label">${esc(t.label)}<br><span style="font-size:11px;color:var(--muted)">Goal: ${fmt(t.goal)}</span></div>
+      <div class="target-bar-wrap">
+        <div class="target-bar-bg">
+          <div class="target-bar-fill" style="width:${fillPct/1.2}%;background:${color}"></div>
+        </div>
+      </div>
+      <div class="target-pct" style="color:${color}">${over?'+':''}${(t.pct-100).toFixed(1)}%</div>
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+function renderChannelTable(){
+  const tb=document.getElementById('channelTable');
+  let html='';
+  BASELINE.channels.forEach(ch=>{
+    const isWalkin=ch.spend===null;
+    const rating=isWalkin?'—':ch.showUp>=85?'<span style="color:var(--good);font-weight:700">★ Best</span>':ch.showUp>=70?'<span style="color:var(--warn)">OK</span>':'<span style="color:var(--bad);font-weight:700">⚠ Worst</span>';
+    const barColor=isWalkin?'accent':statusColor(ch.showUp);
+    html+=`<tr>
+      <td style="font-weight:600;${isWalkin?'font-style:italic;color:var(--muted)':''}">${esc(ch.name)}</td>
+      <td class="num">${fmt(ch.confirmed)}</td>
+      <td class="num" style="font-weight:700">${fmt(ch.attended)}</td>
+      <td class="bar-cell">
+        ${!isWalkin?`<div style="display:flex;align-items:center;gap:8px">
+          <div class="bar-bg" style="flex:1"><div class="bar-fill ${barColor}" style="width:${ch.showUp}%"></div></div>
+          <span style="font-size:12px;font-weight:600;min-width:40px">${ch.showUp}%</span>
+        </div>`:'<span style="color:var(--muted);font-size:12px">n/a</span>'}
+      </td>
+      <td class="num">${isWalkin?'<span style="color:var(--muted);font-size:11px">not attributed</span>':fmtCurrency(ch.spend)}</td>
+      <td class="num">${isWalkin?'<span style="color:var(--muted);font-size:11px">unavailable</span>':fmtCurrency(ch.cac)}</td>
+      <td>${rating}</td>
+    </tr>`;
+  });
+  html+=`<tr style="font-weight:700;border-top:2px solid var(--border)">
+    <td>Total (clean)</td><td class="num">2,540</td><td class="num">2,070</td>
+    <td><span style="font-size:12px;font-weight:600">76.6%</span></td>
+    <td class="num">₹2,74,000</td><td class="num">₹141</td><td></td>
+  </tr>`;
+  tb.innerHTML=html;
+}
+
+/* ===== CHARTS ===== */
+let showupChartInstance, cacChartInstance, budgetChartInstance;
+
+function initCharts(){
+  const labels=BASELINE.channels.filter(c=>c.showUp!==null).map(c=>c.name);
+  const showUpData=BASELINE.channels.filter(c=>c.showUp!==null).map(c=>c.showUp);
+  const cacData=BASELINE.channels.filter(c=>c.cac!==null).map(c=>c.cac);
+  const barColors=showUpData.map(v=>v>=85?'#16a34a':v>=70?'#d97706':'#dc2626');
+  const cacColors=cacData.map(v=>v<=100?'#16a34a':v<=200?'#d97706':'#dc2626');
+
+  showupChartInstance=new Chart(document.getElementById('showupChart'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Show-up Rate %',data:showUpData,backgroundColor:barColors,borderRadius:4,maxBarThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}},x:{ticks:{font:{size:10},maxRotation:45}}}}
+  });
+
+  cacChartInstance=new Chart(document.getElementById('cacChart'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'CAC ₹',data:cacData,backgroundColor:cacColors,borderRadius:4,maxBarThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{callback:v=>'₹'+v}},x:{ticks:{font:{size:10},maxRotation:45}}}}
+  });
+}
+
+function renderBudgetChart(){
+  const labels=state.campaigns.map(c=>c.name);
+  const data=state.campaigns.map(c=>Number(c.budget_2027)||0);
+  const colors=['#0d9488','#f59e0b','#ef4444','#3b82f6','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
+  if(budgetChartInstance)budgetChartInstance.destroy();
+  if(!labels.length){document.getElementById('budgetLegend').innerHTML='<div class="empty">No campaigns</div>';return}
+  budgetChartInstance=new Chart(document.getElementById('budgetChart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors.slice(0,data.length),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},cutout:'60%'}
+  });
+  const total=data.reduce((a,b)=>a+b,0);
+  document.getElementById('budgetLegend').innerHTML=labels.map((l,i)=>
+    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <div style="width:10px;height:10px;border-radius:2px;background:${colors[i%colors.length]};flex-shrink:0"></div>
+      <span>${esc(l)}: <strong>${fmtCurrency(data[i])}</strong> (${total?(data[i]/total*100).toFixed(0):0}%)</span>
+    </div>`
+  ).join('')+`<div style="margin-top:8px;font-weight:700">Total: ${fmtCurrency(total)}</div>`;
+}
+
+/* ===== CAMPAIGNS ===== */
+function renderCampaigns(){
+  const list=document.getElementById('campaignList');
+  if(!state.campaigns.length){list.innerHTML='<div class="empty">No campaigns yet</div>';renderBudgetChart();return}
+  list.innerHTML=state.campaigns.map(c=>`
+    <div class="list-item">
+      <div class="list-item-main">
+        <div class="list-item-title">${esc(c.name)}</div>
+        <div class="list-item-meta">
+          <span>Owner: ${esc(c.owner||'Unassigned')}</span>
+          <span>2027 Budget: <strong>${fmtCurrency(c.budget_2027)}</strong></span>
+          <span>2025 Actual: ${fmtCurrency(c.budget_2025)}</span>
+        </div>
+      </div>
+      <div class="list-item-actions">
+        <span class="${pillClass(c.status)}">${c.status}</span>
+        <select onchange="updateCampaignStatus('${c.id}',this.value)" style="font-size:11px;padding:2px 6px">
+          ${['planned','running','paused','scaled','ended'].map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <button class="btn-icon" onclick="deleteCampaign('${c.id}')" title="Delete">✕</button>
+      </div>
+    </div>
+  `).join('');
+  renderBudgetChart();
+}
+
+function toggleCampaignForm(){
+  const f=document.getElementById('campaignForm');
+  f.style.display=f.style.display==='none'?'block':'none';
+}
+
+async function addCampaign(){
+  const name=document.getElementById('cName').value.trim();
+  const owner=document.getElementById('cOwner').value.trim();
+  const budget=parseInt(document.getElementById('cBudget').value)||0;
+  const status=document.getElementById('cStatus').value;
+  if(!name)return alert('Enter a campaign name');
+  const row={id:uid(),name,channel:name.toLowerCase().replace(/\s+/g,'_'),owner,budget_2027:budget,budget_2025:0,status};
+  state.campaigns.push(row);
+  renderCampaigns();toggleCampaignForm();
+  document.getElementById('cName').value='';document.getElementById('cOwner').value='';document.getElementById('cBudget').value='';
+  const {error}=await sb.from('campaigns').insert(row);
+  if(error){showToast('Save failed — '+error.message,true);console.error(error)}else{showToast('Campaign added')}
+}
+
+async function updateCampaignStatus(id,status){
+  const c=state.campaigns.find(x=>x.id===id);if(!c)return;
+  c.status=status;renderCampaigns();
+  const {error}=await sb.from('campaigns').update({status}).eq('id',id);
+  if(error){showToast('Update failed',true);console.error(error)}
+}
+
+async function deleteCampaign(id){
+  if(!confirm('Delete this campaign?'))return;
+  state.campaigns=state.campaigns.filter(x=>x.id!==id);renderCampaigns();
+  const {error}=await sb.from('campaigns').delete().eq('id',id);
+  if(error){showToast('Delete failed',true);console.error(error)}else{showToast('Campaign deleted')}
+}
+
+/* ===== TASKS ===== */
+function renderTasks(){
+  ['todo','doing','done'].forEach(status=>{
+    const col=document.getElementById('tasks'+status.charAt(0).toUpperCase()+status.slice(1));
+    const tasks=state.tasks.filter(t=>t.status===status);
+    if(!tasks.length){col.innerHTML='<div class="empty" style="padding:20px">Empty</div>';return}
+    col.innerHTML=tasks.map(t=>`
+      <div class="list-item" style="flex-direction:column;align-items:stretch;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">${esc(t.title)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">${esc(t.owner||'Unassigned')}</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <select onchange="updateTaskStatus('${t.id}',this.value)" style="font-size:11px;padding:2px 6px">
+              ${['todo','doing','done'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <button class="btn-icon" onclick="deleteTask('${t.id}')" title="Delete" style="padding:4px">✕</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function toggleTaskForm(){
+  const f=document.getElementById('taskForm');
+  f.style.display=f.style.display==='none'?'block':'none';
+}
+
+async function addTask(){
+  const title=document.getElementById('tDesc').value.trim();
+  const owner=document.getElementById('tOwner').value.trim();
+  const status=document.getElementById('tStatus').value;
+  if(!title)return alert('Enter a task description');
+  const row={id:uid(),title,owner:owner||'Unassigned',status,priority:'medium'};
+  state.tasks.push(row);
+  renderTasks();toggleTaskForm();
+  document.getElementById('tDesc').value='';document.getElementById('tOwner').value='';
+  const {error}=await sb.from('tasks').insert(row);
+  if(error){showToast('Save failed',true);console.error(error)}else{showToast('Task added')}
+}
+
+async function updateTaskStatus(id,status){
+  const t=state.tasks.find(x=>x.id===id);if(!t)return;
+  t.status=status;renderTasks();
+  const {error}=await sb.from('tasks').update({status}).eq('id',id);
+  if(error){showToast('Update failed',true);console.error(error)}
+}
+
+async function deleteTask(id){
+  state.tasks=state.tasks.filter(x=>x.id!==id);renderTasks();
+  const {error}=await sb.from('tasks').delete().eq('id',id);
+  if(error){showToast('Delete failed',true);console.error(error)}
+}
+
+/* ===== EXPERIMENTS ===== */
+function renderExperiments(){
+  const list=document.getElementById('expList');
+  if(!state.experiments.length){list.innerHTML='<div class="empty">No experiments yet</div>';return}
+  list.innerHTML=state.experiments.map(e=>`
+    <div class="exp-card">
+      <div class="exp-card-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap">
+            <div class="exp-card-num">${e.bet_number}</div>
+            <div class="exp-card-title">${esc(e.name)}</div>
+            <span class="exp-impact">+${fmt(e.impact_attendees)} attendees</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted)">${esc(e.hypothesis)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="${pillClass(e.status)}">${e.status}</span>
+          <select onchange="updateExpStatus('${e.id}',this.value)" style="font-size:11px;padding:2px 6px">
+            ${['planned','running','scaled','killed'].map(s=>`<option ${s===e.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="exp-detail">
+        <dt>Owner</dt><dd>${esc(e.owner)}</dd>
+        <dt>Budget</dt><dd>${e.budget?fmtCurrency(e.budget):'Sponsor-funded'}</dd>
+        <dt>Primary KPI</dt><dd>${esc(e.primary_kpi)}</dd>
+        <dt>Scale Threshold</dt><dd style="color:var(--good)">${esc(e.scale_threshold)}</dd>
+        <dt>Kill Threshold</dt><dd style="color:var(--bad)">${esc(e.kill_threshold)}</dd>
+        <dt></dt><dd></dd>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function updateExpStatus(id,status){
+  const e=state.experiments.find(x=>x.id===id);if(!e)return;
+  e.status=status;renderExperiments();
+  const {error}=await sb.from('experiments').update({status}).eq('id',id);
+  if(error){showToast('Update failed',true);console.error(error)}
+}
+
+/* ===== REALTIME SYNC (cross-tab / cross-device) ===== */
+function setupRealtime(){
+  sb.channel('public:campaigns')
+    .on('postgres_changes',{event:'*',schema:'public',table:'campaigns'},async()=>{await fetchAll();renderAllState()})
+    .subscribe();
+  sb.channel('public:tasks')
+    .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},async()=>{await fetchAll();renderAllState()})
+    .subscribe();
+  sb.channel('public:experiments')
+    .on('postgres_changes',{event:'*',schema:'public',table:'experiments'},async()=>{await fetchAll();renderAllState()})
+    .subscribe();
+}
+
+/* ===== AI CHATBOT ENGINE ===== */
+const SUGGESTED_QUESTIONS=[
+  'Which channel has the worst show-up rate?',
+  "What's our cheapest channel per attendee?",
+  'Are we on pace for the 2,200 target?',
+  'What is driving the gap between registrations and attendance?',
+  'How many campaigns do we have?',
+  'What should we do about Paid Social?',
+  'Show me the 2027 stretch target bridge'
+];
+
+function renderSuggestions(){
+  document.getElementById('suggestions').innerHTML=SUGGESTED_QUESTIONS.map(q=>
+    `<button onclick="askSuggested(this)">${esc(q)}</button>`
+  ).join('');
+}
+
+function askSuggested(btn){
+  document.getElementById('chatInput').value=btn.textContent;
+  sendChat();
+}
+
+function addMsg(role,html){
+  const log=document.getElementById('chatLog');
+  const div=document.createElement('div');
+  div.className='chat-msg '+role;
+  div.innerHTML=html;
+  log.appendChild(div);
+  log.scrollTop=log.scrollHeight;
+}
+
+let pendingProposal=null;
+
+function renderConfirm(proposal){
+  pendingProposal=proposal;
+  document.getElementById('confirmSlot').innerHTML=`
+    <div class="confirm-box">
+      <p>${proposal.description}</p>
+      <div class="confirm-actions">
+        <button class="btn btn-primary btn-sm" onclick="confirmProposal()">✓ Confirm</button>
+        <button class="btn btn-outline btn-sm" onclick="cancelProposal()">Cancel</button>
+      </div>
+    </div>`;
+}
+
+async function confirmProposal(){
+  if(!pendingProposal)return;
+  const p=pendingProposal;
+  if(p.type==='budget'){
+    const c=state.campaigns.find(x=>x.id===p.campaignId||x.name.toLowerCase()===p.campaignName?.toLowerCase());
+    if(c){
+      c.budget_2027=p.newBudget;renderCampaigns();
+      addMsg('bot','Done — <strong>'+esc(c.name)+'</strong> budget updated to <strong>'+fmtCurrency(p.newBudget)+'</strong>.');
+      const {error}=await sb.from('campaigns').update({budget_2027:p.newBudget}).eq('id',c.id);
+      if(error)showToast('Sync failed',true);
+    }
+  } else if(p.type==='status'){
+    const c=state.campaigns.find(x=>x.id===p.campaignId||x.name.toLowerCase()===p.campaignName?.toLowerCase());
+    if(c){
+      c.status=p.newStatus;renderCampaigns();
+      addMsg('bot','Done — <strong>'+esc(c.name)+'</strong> status changed to <strong>'+p.newStatus+'</strong>.');
+      const {error}=await sb.from('campaigns').update({status:p.newStatus}).eq('id',c.id);
+      if(error)showToast('Sync failed',true);
+    }
+  } else if(p.type==='task'){
+    const row={id:uid(),title:p.desc,owner:p.owner||'Unassigned',status:'todo',priority:'medium'};
+    state.tasks.push(row);renderTasks();
+    addMsg('bot','Task created: <strong>'+esc(p.desc)+'</strong>');
+    const {error}=await sb.from('tasks').insert(row);
+    if(error)showToast('Sync failed',true);
+  }
+  pendingProposal=null;
+  document.getElementById('confirmSlot').innerHTML='';
+}
+
+function cancelProposal(){
+  pendingProposal=null;
+  document.getElementById('confirmSlot').innerHTML='';
+  addMsg('bot','Cancelled.');
+}
+
+function matchIntent(q){
+  const low=q.toLowerCase().replace(/[?!.,]/g,'');
+
+  /* Out of scope — check FIRST */
+  if(/(sponsor(ship)?.*cash|sponsor(ship)?.*revenue|sponsor(ship)?.*money|total.*sponsor|how much.*sponsor)/i.test(low))
+    return `I can't answer that from this dataset. The CampusFest Growth Center is built on the <strong>Attendee Dataset</strong> (Challenge A) — it has no sponsorship revenue data. That would require the Sponsor Dataset (Challenge B).`;
+
+  if(/(revenue|profit|ticket.*price|ticket.*sales|merchandise|merch.*sales)/i.test(low))
+    return `That's outside the scope of this product. I only have access to the Attendee Growth dataset, which covers marketing funnel, registrations, and check-ins — not revenue, ticket pricing, or merchandise data.`;
+
+  /* ACTION INTENTS — check before informational to avoid broad patterns swallowing them */
+
+  /* Create task action */
+  if(/(create|add|make|new)\s+(a\s+)?task/i.test(low)){
+    const descMatch=low.match(/task\s*[:\-]?\s*["']?(.+?)["']?\s*$/);
+    const desc=descMatch?descMatch[1].trim():'New task from AI analyst';
+    renderConfirm({type:'task',desc:desc.charAt(0).toUpperCase()+desc.slice(1),owner:'Unassigned',description:`<strong>Create task:</strong> "${esc(desc)}" — assigned to Unassigned, status: todo`});
+    return `I've staged a task creation. Please confirm or cancel above.`;
+  }
+
+  /* Reduce budget action */
+  if(/(reduce|cut|lower|decrease)\s.*budget/i.test(low)){
+    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
+    const pctMatch=low.match(/(\d+)\s*%/);
+    if(campMatch){
+      const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
+      if(c){
+        const reduction=pctMatch?parseInt(pctMatch[1])/100:0.3;
+        const newBudget=Math.round(Number(c.budget_2027)*(1-reduction));
+        renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
+          description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(reduction*100)}% reduction)`});
+        return `I've staged a budget reduction for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
+      }
+    }
+    return `Please specify which campaign's budget to reduce. Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
+  }
+
+  /* Increase budget action */
+  if(/(increase|raise|boost|scale up)\s.*budget/i.test(low)){
+    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
+    const pctMatch=low.match(/(\d+)\s*%/);
+    if(campMatch){
+      const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
+      if(c){
+        const increase=pctMatch?parseInt(pctMatch[1])/100:0.2;
+        const newBudget=Math.round(Number(c.budget_2027)*(1+increase));
+        renderConfirm({type:'budget',campaignId:c.id,campaignName:c.name,newBudget,
+          description:`<strong>Budget change:</strong> ${esc(c.name)} from ${fmtCurrency(c.budget_2027)} → ${fmtCurrency(newBudget)} (${Math.round(increase*100)}% increase)`});
+        return `I've staged a budget increase for <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
+      }
+    }
+    return `Please specify which campaign's budget to increase. Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
+  }
+
+  /* Pause campaign */
+  if(/(pause|stop|halt)\s.*(campaign)/i.test(low)){
+    const campMatch=low.match(/(campus ambassador|paid social|creator partner|college partnership|student referral|organic search|community group)/i);
+    if(campMatch){
+      const c=state.campaigns.find(x=>x.name.toLowerCase().includes(campMatch[1].toLowerCase()));
+      if(c){
+        renderConfirm({type:'status',campaignId:c.id,campaignName:c.name,newStatus:'paused',
+          description:`<strong>Status change:</strong> ${esc(c.name)} → paused`});
+        return `I've staged pausing <strong>${esc(c.name)}</strong>. Please confirm or cancel above.`;
+      }
+    }
+    return `Which campaign should I pause? Available: ${state.campaigns.map(c=>c.name).join(', ')}.`;
+  }
+
+  /* Bridge / stretch target */
+  if(/(bridge|stretch|how.*get.*4|breakdown.*target|2027.*target|build.*to.*4)/i.test(low))
+    return `<strong>2027 Stretch Target Bridge: 2,070 → ~4,500</strong>\n\n• Baseline (2025 actual): <strong>2,070</strong>\n• + Acquisition reallocation (Bet #2): <strong>+1,381</strong> → 3,451\n• + Retention improvement (Bet #1): <strong>+200</strong> → 3,651\n• + Inter-college competitions (Bet #3): <strong>+500</strong> → 4,151\n• + Referral/leaderboard (Bet #4): <strong>+150</strong> → 4,301\n• + Outstation travel subsidy (Bet #5): <strong>+200</strong> → <strong>4,501 ≈ 4,500</strong>\n\nEach bet claims a distinct, non-overlapping slice. Acquisition (Bet #2) and retention (Bet #1) are modeled as independent stages — no stacked multipliers.`;
+
+  /* Worst show-up */
+  if(/(worst|lowest|poorest|bad).*(show.?up|attendance|conversion|retention)/i.test(low))
+    return `<strong>Paid Social</strong> (58.6%) and <strong>Creator Partners</strong> (60.3%) have the worst show-up rates — both well below the 76.6% blended average.\n\nThese two channels account for 870 of 2,540 confirmed registrants but deliver only 515 actual attendees. This is exactly why Bet #1 targets the "bad channels" bucket with a 59.2% → 75% show-up improvement goal, and why Bet #2 reallocates most of their budget to proven channels.`;
+
+  /* Best show-up */
+  if(/(best|highest|top).*(show.?up|attendance|conversion|retention)/i.test(low))
+    return `<strong>College Partnerships</strong> leads with a <strong>91.7%</strong> show-up rate (385 of 420 confirmed), followed by <strong>Community Groups</strong> at 89.2% and <strong>Student Referrals</strong> at 85.9%.\n\nThese three "good channels" share a pattern: direct, relationship-based outreach where the registrant has a personal connection to the event. This is why Bet #2 concentrates the 2027 budget here.`;
+
+  /* Cheapest channel */
+  if(/(cheap|lowest.*cac|lowest.*cost|best.*cac|most.*efficient|least.*expensive)/i.test(low))
+    return `<strong>Organic Search</strong> is the cheapest at <strong>₹65 per attendee</strong>, followed by <strong>Student Referrals</strong> at ₹69.\n\nFor context, the blended CAC across all channels is ₹141. The most expensive are Creator Partners (₹337) and Paid Social (₹274) — both 3-4x more expensive than organic channels, which is why the 2027 reallocation plan shifts budget away from them.`;
+
+  /* Target / pace */
+  if(/(target|pace|on track|on.?pace|attainment|goal)/i.test(low))
+    return `Mixed results against the two target versions:\n\n• <strong>Original Plan</strong> (Jan, goal: 1,800): <strong>+15.0%</strong> over target — we hit 2,070 ✓\n• <strong>Revised Plan</strong> (Mar, goal: 2,200): <strong>−5.9%</strong> under target — fell short by 130 ✗\n\nThe honest framing: 2,070 actual attendees on 91.3% of the revised budget. We beat the initial, more conservative goal but missed the scaled-up ambition. The 2027 base case uses 2,070 (the actual), not 2,200 (the unmet target).`;
+
+  /* Gap / no-shows */
+  if(/(gap|no.?show|drop.?off|registr.*attend|why.*not.*show|leakage|churn)/i.test(low))
+    return `<strong>595 confirmed registrants never showed up</strong> — a 23.4% no-show rate (true show-up: 76.6%).\n\nThe gap is <em>not</em> uniform across channels:\n• <strong>Good channels</strong> (College Partnerships, Referrals, Community, Ambassadors, Organic): 85.6% show-up — relatively tight\n• <strong>Bad channels</strong> (Paid Social, Creator Partners): 59.2% show-up — massive leakage\n\nSeparately, 145 people checked in with <em>no registration at all</em> (walk-ins). Of those, 125 are genuine external attendees and 20 are staff/test records (excluded from the KPI). The clean total is <strong>2,070 verified attendees</strong>.`;
+
+  /* How many campaigns */
+  if(/(how many|count|number of).*(campaign)/i.test(low)){
+    const n=state.campaigns.length;
+    const names=state.campaigns.map(c=>c.name).join(', ');
+    return `There are currently <strong>${n} campaigns</strong> in the 2027 plan: ${names}.\n\nTotal budget: <strong>${fmtCurrency(state.campaigns.reduce((a,c)=>a+Number(c.budget_2027||0),0))}</strong>. ${state.campaigns.filter(c=>c.status==='running').length} are running, ${state.campaigns.filter(c=>c.status==='paused').length} paused.`;
+  }
+
+  /* Campaign list / status */
+  if(/(list|show|all).*(campaign)/i.test(low)||/(campaign).*(status|list|overview)/i.test(low)){
+    let resp='<strong>2027 Campaign Overview:</strong>\n\n';
+    state.campaigns.forEach(c=>{resp+=`• <strong>${esc(c.name)}</strong> — ${c.status} — ${fmtCurrency(c.budget_2027)} — Owner: ${esc(c.owner||'Unassigned')}\n`});
+    resp+=`\nTotal budget: <strong>${fmtCurrency(state.campaigns.reduce((a,c)=>a+Number(c.budget_2027||0),0))}</strong>`;
+    return resp;
+  }
+
+  /* Paid Social specific */
+  if(/(paid social|what.*do.*about.*paid)/i.test(low)){
+    const ps=state.campaigns.find(c=>c.name.toLowerCase().includes('paid social'));
+    return `<strong>Paid Social</strong> is our worst-performing channel on both metrics:\n• Show-up rate: <strong>58.6%</strong> (vs 76.6% average)\n• CAC: <strong>₹274/attendee</strong> (vs ₹141 blended)\n\nIn the 2027 plan, we've already cut its budget from ₹93,000 (2025) to <strong>${ps?fmtCurrency(ps.budget_2027):'₹25,000'}</strong> — a ~73% reduction. It's currently <strong>${ps?ps.status:'paused'}</strong>.\n\nWe haven't killed it entirely because we can't rule out assisted/brand-awareness conversions from the available data. The recommendation: keep it at this minimal level and monitor cost-per-registration weekly (Bet #2's threshold: kill if it exceeds ₹130/reg for 2 weeks).`;
+  }
+
+  /* Experiments / bets */
+  if(/(experiment|bet|growth.?bet|what.*bet|hypothesis)/i.test(low)){
+    let resp='<strong>5 Growth Experiments:</strong>\n\n';
+    state.experiments.forEach(e=>{resp+=`<strong>Bet #${e.bet_number}: ${esc(e.name)}</strong> [${e.status}]\n${esc(e.hypothesis)}\nKPI: ${esc(e.primary_kpi)} | Kill: ${esc(e.kill_threshold)}\n\n`});
+    return resp;
+  }
+
+  /* Tasks */
+  if(/(task|to.?do|what.*need.*do|action.*item)/i.test(low)){
+    const todo=state.tasks.filter(t=>t.status==='todo').length;
+    const doing=state.tasks.filter(t=>t.status==='doing').length;
+    const done=state.tasks.filter(t=>t.status==='done').length;
+    let resp=`<strong>Task Board:</strong> ${todo} to-do, ${doing} in progress, ${done} done.\n\n`;
+    state.tasks.forEach(t=>{resp+=`• [${t.status}] <strong>${esc(t.title)}</strong> — ${esc(t.owner||'Unassigned')}\n`});
+    return resp;
+  }
+
+  /* Funnel */
+  if(/(funnel|conversion|impression|click|ctr|top.?of.?funnel)/i.test(low))
+    return `<strong>2025 Acquisition Funnel:</strong>\n\n• Impressions: <strong>1,032,918</strong>\n• Clicks: <strong>32,188</strong> (CTR 3.1%)\n• Landing Sessions: <strong>24,736</strong>\n• Registration Starts: <strong>5,574</strong>\n• Completed Registrations: <strong>2,840</strong>\n• Confirmed: <strong>2,540</strong> (183 cancelled, 88 waitlisted, 29 interested)\n• Verified Attendees: <strong>2,070</strong> (1,945 from confirmed + 125 clean walk-ins)\n\nBiggest drop-off: Impressions→Clicks (96.9% drop) — typical for awareness campaigns. The more actionable gap is Confirmed→Attended: 595 no-shows (23.4%), targeted by Bet #1.`;
+
+  /* CAC / spend */
+  if(/(cac|cost.*acqui|spend|budget.*2025|how much.*spend|marketing.*spend)/i.test(low))
+    return `<strong>2025 Marketing Spend & CAC:</strong>\n\nTotal spend: <strong>₹2,74,000</strong> (91.3% of the ₹3,00,000 revised budget)\nBlended CAC per attributed attendee: <strong>₹141</strong> (₹274K / 1,945 registered attendees)\n\n<strong>By channel:</strong>\n• Organic Search: ₹65 (cheapest)\n• Student Referrals: ₹69\n• College Partnerships: ₹81\n• Community Groups: ₹97\n• Campus Ambassadors: ₹108\n• Paid Social: ₹274\n• Creator Partners: ₹337 (most expensive)\n\nThe walk-in segment (125 attendees) has <strong>CAC unavailable</strong> — no attribution, not ₹0.`;
+
+  /* Walk-ins */
+  if(/(walk.?in|unattributed|direct|no.*registration)/i.test(low))
+    return `<strong>145 unique people</strong> checked in with no registration record at all. After verification against People.person_type:\n\n• <strong>125 external</strong> (genuine walk-ins) — included in the clean KPI\n• <strong>10 staff</strong> + <strong>10 test</strong> — excluded from growth metrics\n\nClean total: 1,945 registered attendees + 125 walk-ins = <strong>2,070 verified attendees</strong>.\n\n"No campaign attribution" ≠ zero acquisition cost. Some may have come via word-of-mouth from paid channels. The honest label is <strong>CAC unavailable</strong>.`;
+
+  /* Recommendation */
+  if(/(recommend|suggest|what should|which.*should|where.*focus|priorit|advice)/i.test(low))
+    return `Based on the 2025 data, my top recommendations:\n\n<strong>1. Double down on proven channels</strong> — College Partnerships (91.7% show-up, ₹81 CAC) and Student Referrals (85.9%, ₹69) deliver 3-4x better ROI than Paid Social/Creator Partners.\n\n<strong>2. Fix the no-show problem first</strong> — 595 confirmed registrants never showed up. Bet #1 (FCFS passes + reconfirmation) is low-cost (₹20K) and directly targets the leakiest part of the funnel.\n\n<strong>3. Test competitions small before committing</strong> — Bet #3 is the highest-upside bet (+500) but has zero historical data. Start with 2-3 partner colleges, don't commit the full ₹80K prize pool until sign-ups validate demand.\n\n<strong>4. Keep Paid Social on life support</strong> — Don't kill it (can't rule out assisted conversions), but keep it minimal at ~₹25K and monitor weekly.`;
+
+  /* Capacity */
+  if(/(capacity|venue|how many.*can.*hold|maximum|ceiling)/i.test(low))
+    return `The dataset has no venue-capacity field — this is an <strong>assumption</strong>, not a sourced fact.\n\nWe assume a cumulative 2-day unique-attendance cap of <strong>~6,000</strong> (distinct from simultaneous venue occupancy, which we don't model). Our stretch target of ~4,500 sits comfortably under this. The assumption is sized conservatively vs COEP's real benchmark range, since Sahyadri Heights University is a smaller fictional institution.`;
+
+  /* Greeting */
+  if(/(hello|hi|hey|what can you|help|what do you)/i.test(low))
+    return `I'm your AI Growth Analyst for CampusFest 2027. I can:\n\n• <strong>Diagnose</strong> — channel performance, funnel drop-offs, no-show patterns\n• <strong>Compare</strong> — channels by show-up rate, CAC, or efficiency\n• <strong>Report</strong> — targets, experiments, tasks, budget allocation\n• <strong>Act</strong> — propose budget changes, create tasks, pause campaigns (with your confirmation)\n\nAll my answers are grounded in the reconciled 2025 Attendee Dataset, and my live data comes from the shared Supabase database — so these answers reflect what every teammate sees on the dashboard right now.`;
+
+  /* Fallback */
+  return `I don't have specific data to answer that question from the Attendee Dataset. I can help with:\n\n• Channel performance (show-up rates, CAC, comparisons)\n• Funnel analysis (impressions → attendance)\n• Target attainment and 2027 projections\n• Campaign/task/experiment status\n• Budget recommendations\n• Creating tasks or changing campaign budgets\n\nTry rephrasing, or ask one of the suggested questions above.`;
+}
+
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const q=input.value.trim();
+  if(!q)return;
+  input.value='';
+  addMsg('user',esc(q));
+
+  const response=matchIntent(q);
+  setTimeout(()=>{
+    addMsg('bot',response.replace(/\n/g,'<br>'));
+  },300+Math.random()*400);
+}
+
+/* ===== INIT ===== */
+let _realtimeStarted=false;
+
+async function connectAndLoad(){
+  setConn(false,'Connecting…');
+  try{
+    await fetchAll();
+    renderAllState();
+    setConn(true,'Supabase · Live');
+    if(!_realtimeStarted){setupRealtime();_realtimeStarted=true}
+  }catch(err){
+    console.error(err);
+    setConn(false,'Offline — retrying');
+    showToast('Could not reach Supabase. Check the URL/key and that the schema SQL has been run.',true);
+    setTimeout(connectAndLoad,4000);
+  }
+}
+
+function init(){
+  renderFunnel();
+  renderTargets();
+  renderChannelTable();
+  initCharts();
+  renderSuggestions();
+
+  const hash=location.hash.slice(1);
+  if(hash)showView(hash);
+
+  connectAndLoad();
+}
+
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
